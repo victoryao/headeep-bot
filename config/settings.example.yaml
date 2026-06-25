@@ -1,0 +1,179 @@
+# headeep-bot 配置文件模板
+# 复制本文件为 settings.yaml 并替换占位符后使用
+# (真实 settings.yaml 已在 .gitignore，不会被提交)
+
+# ============================================================
+# 单账号模式（只开一个微信时使用）
+# ============================================================
+auth:
+  store_id: "YOUR_STORE_ID"        # 租户ID（在 headeep-web 登录页可以看到）
+  username: "YOUR_USERNAME"        # 用户名
+  password: "YOUR_PASSWORD"        # 密码
+
+# ============================================================
+# 多账号模式（多开微信时使用，按顺序与微信窗口匹配）
+# 微信窗口1 对应 accounts[0]
+# 微信窗口2 对应 accounts[1]
+# ...
+# ============================================================
+accounts: []
+# 示例：
+# accounts:
+#   - store_id: "1"
+#     username: "user1"
+#     password: "password1"
+#   - store_id: "2"
+#     username: "user2"
+#     password: "password2"
+
+# headeep-server 大模型服务配置
+server:
+  host: "http://YOUR_HEADEEP_SERVER_HOST"
+  port: 80
+  timeout: 60  # 请求超时（秒）
+  auth_token: ""  # 登录后自动获取，无需手动填写
+
+# 微信自动化配置
+wechat:
+  # 窗口定位方式: auto(自动查找) / title(标题匹配)
+  locate_mode: "auto"
+  window_title: "微信"
+  # 截图区域偏移（像素），用于 OCR 兜底
+  chat_area_offset:
+    top: 120
+    bottom: 80
+
+# 无涯键鼠盒子配置（通过 wyhkm.dll 控制，即插即用）
+# VID/PID 请用"无涯键鼠盒子查看器"工具查看实际值
+hid_input:
+  enabled: true        # 是否启用 HID 检测（false=完全禁用，只用软件操作）
+  vid: 0x2612          # USB 制造商 ID（无涯盒子 VID=0x2612）
+  pid: 0x1701          # USB 产品 ID（无涯盒子 PID=0x1701）
+  dll_path: ""         # wyhkm.dll 路径，空=自动在程序目录搜索
+  scan_interval: 30    # 后台重检间隔（秒），支持热插拔
+  mouse_offset: 3      # 鼠标坐标随机偏移（模拟真人，0=不偏移）
+  string_mode: 1       # 字符串编码：0=ANSI 1=Unicode 2=ANSI手动 3=Unicode手动
+
+# 风控策略配置
+safety:
+  # 自动回复基础延迟范围（秒）
+  reply_delay_min: 0.5   # 最低等待时间（即使AI调用很快也要等这么久）
+  reply_delay_max: 1   # 最高等待时间（封顶）
+
+  # 拟人化延迟参数
+  human_like: false          # 是否启用拟人化延迟
+  reading_speed: 5.0         # 阅读对方消息的速度（字/秒）
+  typing_speed_min: 2.5      # 打字速度下限（字/秒）
+  typing_speed_max: 4.5      # 打字速度上限（字/秒）
+  think_time_min: 2.0        # 最短思考时间（秒）
+  think_time_max: 5.0        # 最长思考时间（秒）
+  jitter_chance: 0.15        # 偶尔"走神"的概率
+  jitter_extra_min: 5.0      # 走神时额外等待（秒）
+  jitter_extra_max: 15.0
+
+  # 批量推送间隔（秒）
+  push_interval_min: 15
+  push_interval_max: 45
+
+  # 每发送 N 条后休眠
+  push_batch_size: 5
+  push_batch_rest_min: 300  # 休眠秒数
+  push_batch_rest_max: 480
+
+  # 每日推送上限
+  daily_push_limit: 80
+
+  # 拟人化模式下的绝对硬上限（秒），独立于 reply_delay_max
+  # 因 reply_delay_max 主要服务于"非拟人模式"的快速回复，拟人计算的合理上限通常更长
+  humanlike_max_seconds: 60.0
+
+  # 禁止推送时段（24小时制）
+  quiet_hours_start: 22  # 22:00 开始
+  quiet_hours_end: 8     # 08:00 结束
+
+# 消息聚合配置（对方连发多条消息/图片时，等发完再一次性回复）
+message_burst:
+  quiet_period: 1     # 安静期（秒）：多久没新消息就认为对方发完了
+  max_wait: 3         # 最大等待时间（秒）：即使对方一直在发也最多等这么久
+  poll_interval: 1    # 轮询间隔（秒）：每隔多久检查一次是否有新消息
+  max_images: 5       # 单次回复最多收集的图片数量
+  max_replies_per_cycle: 3   # 单次主循环最多处理几个会话（避免多人同时触发时阻塞过久）
+
+# 回复对象过滤（公众号/群聊/订阅号 不回复；白名单优先级最高）
+reply_filter:
+  whitelist: []        # 非空时，仅这些会话会被回复（昵称/备注名精确匹配）
+  blacklist: []        # 这些会话永远不回复
+  # 名称包含这些关键字则视为"非好友"（公众号/服务号/系统号），常见列表见下
+  skip_patterns:
+    - 文件传输助手
+    - 订阅号
+    - 公众号
+    - 服务号
+    - 服务通知
+    - 腾讯新闻
+    - 微信运动
+    - 微信支付
+    - 群通知
+    - 微信团队
+    - 微信助手
+    - 微信支付商户
+    - 系统消息
+  # 消息列表中超过该数量的不同发送者则判定为群聊（视觉模式 sender 字段为空时本规则不生效）
+  group_sender_threshold: 2
+
+# 自动回复持久化状态（去重 / 冷却 / 已知消息集）
+auto_reply_state:
+  enabled: true
+  state_path: "./data/auto_reply_state.json"
+  # 每个会话保留的"已知消息内容"上限，避免文件无限增长
+  max_known_per_session: 200
+
+# 对话上下文配置
+context:
+  # 本地 SQLite 数据库路径
+  db_path: "./data/conversations.db"
+  # 上下文保留轮数（最近 N 轮对话）
+  max_rounds: 3
+  # 上下文过期时间（秒），超过则清空
+  expire_seconds: 1800  # 30分钟
+
+# 日志配置
+logging:
+  level: "INFO"
+  file: "./logs/headeep_bot.log"
+  rotation: "10 MB"
+  retention: "7 days"
+
+# 定时任务配置
+scheduler:
+  enabled: true   # 是否启用定时任务
+  tasks: []
+  # 示例：
+  # tasks:
+  #   - name: "早安问候"
+  #     type: "send"           # send(发给指定人) / push(群发)
+  #     cron: "0 8 * * *"      # 每天8点执行
+  #     contacts: ["张三", "李四"]
+  #     message: "早上好呀~"
+  #     rewrite: true           # 是否AI改写
+  #
+  #   - name: "周末活动推送"
+  #     type: "push"            # 群发给所有好友
+  #     cron: "0 10 * * 6"      # 每周六上午10点
+  #     message: "周末有活动哦~"
+  #     rewrite: true
+  #
+  #   - name: "5分钟后提醒"
+  #     type: "send"
+  #     once: "2025-06-01 15:00:00"  # 一次性任务
+  #     contacts: ["王五"]
+  #     message: "该开会了"
+
+# AI 回复人设提示词（发送给 headeep-server 的 system prompt）
+ai_persona: |
+  你是一个真实的人类客服，不是AI助手。
+  说话风格口语化、自然，可以用语气词（嗯、哈哈、好的呀）。
+  回复简短，不要超过3句话。
+  不要用"您"，用"你"。不要用"亲"。
+  不要使用 markdown 格式。
+  如果对方发表情包，你也回一个表情或语气词。

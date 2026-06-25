@@ -1,0 +1,60 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environment（含 venv312 这个 1.9GB 的大坑）
+venv/
+venv312/
+venv*/
+.venv/
+env/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# 数据文件（运行时生成）
+data/
+log/
+logs/
+debug_shots/
+
+# 自动回复持久化状态（I1 修复引入；包含敏感会话内容，不该入库）
+auto_reply_state.json
+
+# 真实凭据配置（含 store_id / username / password / 服务器地址）
+# 模板见 config/settings.example.yaml
+config/settings.yaml
+
+# 打包产物
+*.spec
+*.exe
+*.msi
+
+# 临时/中间文件
+*.tmp
+*.bak
+*.log
+*.pid
+*.swp
+*.orig
+*.rej
+
+# 前端
+node_modules/
+web/dist/
+.parcel-cache/
+*.local
+
+# 系统
+.DS_Store
+Thumbs.db
+desktop.ini
